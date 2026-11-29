@@ -21,28 +21,79 @@ async function getTube() {
 }
 
 // ── 1. Innertube (gratis, sin cuota; YouTube a veces bloquea IPs de DC) ──
-async function searchInnertube(query: string): Promise<SearchResult[]> {
-  const yt = await getTube()
-  const search = await yt.search(query, { type: 'video' })
-  return ((search.results ?? []) as { type?: string }[])
+type TubeVideo = {
+  type?: string
+  id: string
+  title?: { text?: string }
+  author?: { name?: string }
+  thumbnails?: { url: string }[]
+  duration?: { seconds?: number }
+}
+type TubeSearch = {
+  results?: TubeVideo[]
+  has_continuation?: boolean
+  getContinuation?: () => Promise<TubeSearch>
+}
+
+// Cache de objetos Search por consulta: permite pedir páginas de
+// continuación sin re-buscar (la instancia vive en globalThis)
+const globalSearches = globalThis as unknown as {
+  __karaopubSearches?: Map<
+    string,
+    { search: TubeSearch; items: SearchResult[]; exhausted: boolean }
+  >
+}
+function getSearchCache() {
+  if (!globalSearches.__karaopubSearches) globalSearches.__karaopubSearches = new Map()
+  if (globalSearches.__karaopubSearches.size > 20) globalSearches.__karaopubSearches.clear()
+  return globalSearches.__karaopubSearches
+}
+
+function mapVideos(videos: TubeVideo[] | undefined): SearchResult[] {
+  return ((videos ?? []) as TubeVideo[])
     .filter((v) => v.type === 'Video')
-    .slice(0, 10)
-    .map((v) => {
-      const video = v as {
-        id: string
-        title?: { text?: string }
-        author?: { name?: string }
-        thumbnails?: { url: string }[]
-        duration?: { seconds?: number }
+    .map((v) => ({
+      videoId: v.id,
+      title: v.title?.text ?? '',
+      channel: v.author?.name ?? '',
+      thumbnail: v.thumbnails?.[0]?.url ?? '',
+      durationSeconds: v.duration?.seconds ?? null,
+    }))
+}
+
+const PAGE = 10
+
+async function searchInnertube(
+  query: string,
+  page: number,
+): Promise<{ results: SearchResult[]; hasMore: boolean }> {
+  const yt = await getTube()
+  const cache = getSearchCache()
+  let entry = cache.get(query)
+  if (!entry) {
+    const search = (await yt.search(query, { type: 'video' })) as unknown as TubeSearch
+    entry = { search, items: mapVideos(search.results), exhausted: false }
+    cache.set(query, entry)
+  }
+  // Avanza con continuaciones hasta tener los items de la página pedida
+  while (!entry.exhausted && entry.items.length < page * PAGE) {
+    try {
+      const next = await entry.search.getContinuation?.()
+      const vids = mapVideos(next?.results)
+      if (!next || !vids.length) {
+        entry.exhausted = true
+        break
       }
-      return {
-        videoId: video.id,
-        title: video.title?.text ?? '',
-        channel: video.author?.name ?? '',
-        thumbnail: video.thumbnails?.[0]?.url ?? '',
-        durationSeconds: video.duration?.seconds ?? null,
-      }
-    })
+      const seen = new Set(entry.items.map((i) => i.videoId))
+      entry.items = [...entry.items, ...vids.filter((v) => !seen.has(v.videoId))]
+      entry.search = next
+      if (next.has_continuation === false) entry.exhausted = true
+    } catch {
+      entry.exhausted = true
+    }
+  }
+  const results = entry.items.slice((page - 1) * PAGE, page * PAGE)
+  return { results, hasMore: !entry.exhausted && results.length === PAGE }
 }
 
 // ── 2. Invidious (instancias públicas; van y vienen, probamos varias) ──
@@ -53,11 +104,11 @@ const INVIDIOUS = [
   'https://invidious.privacyredirect.com',
 ]
 
-async function searchInvidious(query: string): Promise<SearchResult[]> {
+async function searchInvidious(query: string, page: number): Promise<SearchResult[]> {
   for (const base of INVIDIOUS) {
     try {
       const res = await fetch(
-        `${base}/api/v1/search?q=${encodeURIComponent(query)}&type=video`,
+        `${base}/api/v1/search?q=${encodeURIComponent(query)}&type=video&page=${page}`,
         { signal: AbortSignal.timeout(4000), next: { revalidate: 0 } },
       )
       if (!res.ok) continue
@@ -146,23 +197,30 @@ async function filterEmbeddable(results: SearchResult[]): Promise<SearchResult[]
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const q = searchParams.get('q')?.trim()
-  if (!q || q.length < 2) return Response.json({ results: [] })
+  if (!q || q.length < 2) return Response.json({ results: [], hasMore: false })
+  const page = Math.min(5, Math.max(1, parseInt(searchParams.get('page') ?? '1', 10) || 1))
 
   // ?music=1 → canciones normales para la música de fondo (sin filtro karaoke)
   const query = searchParams.get('music') === '1' ? q : `${q} karaoke`
 
   let results: SearchResult[] = []
+  let hasMore = false
   let source = 'none'
 
   try {
-    results = await searchInnertube(query)
+    const it = await searchInnertube(query, page)
+    results = it.results
+    hasMore = it.hasMore
     if (results.length) source = 'innertube'
   } catch {
     // sigue con el siguiente
   }
   if (!results.length) {
-    results = await searchInvidious(query)
-    if (results.length) source = 'invidious'
+    results = await searchInvidious(query, page)
+    if (results.length) {
+      source = 'invidious'
+      hasMore = results.length === PAGE
+    }
   }
   if (!results.length) {
     try {
@@ -175,5 +233,5 @@ export async function GET(request: Request) {
 
   results = await filterEmbeddable(results)
 
-  return Response.json({ results, source })
+  return Response.json({ results, source, hasMore })
 }

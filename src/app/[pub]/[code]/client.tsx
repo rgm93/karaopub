@@ -98,6 +98,12 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
   const [results, setResults] = useState<SearchResult[]>([])
   const [searching, setSearching] = useState(false)
   const [searched, setSearched] = useState(false)
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const lastQuery = useRef('')
+  const loadingMoreRef = useRef(false)
+  const sentinelRef = useRef<HTMLDivElement>(null)
   const [msg, setMsg] = useState('')
   const [myIds, setMyIds] = useState<string[]>([])
   const [deviceKey, setDeviceKey] = useState<string | null>(null)
@@ -292,14 +298,72 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
       setBlockedPick({ videoId: '', title: q, channel: '', thumbnail: '', durationSeconds: null })
       return
     }
+    // Si la propia búsqueda ya es una canción cantada, modal directo
+    // (buscar solo el artista no dispara: necesita ≥2 palabras clave)
+    const sungHit = wasSung({
+      videoId: '',
+      title: q,
+      channel: '',
+      thumbnail: '',
+      durationSeconds: null,
+    })
+    if (sungHit) {
+      setResults([])
+      setQuery('')
+      setSearched(false)
+      setSungPick({ pick: reqToPick(sungHit), singer: sungHit.singer_name })
+      return
+    }
     setSearching(true)
     setMsg('')
     setSearched(true)
-    const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}`)
+    lastQuery.current = q
+    setPage(1)
+    setHasMore(false)
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`)
     const data = await res.json()
     setResults(data.results ?? [])
+    setHasMore(!!data.hasMore)
     setSearching(false)
   }
+
+  const loadMore = async () => {
+    if (loadingMoreRef.current || !hasMore || !lastQuery.current) return
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+    const qAtStart = lastQuery.current
+    try {
+      const res = await fetch(
+        `/api/search?q=${encodeURIComponent(qAtStart)}&page=${page + 1}`,
+      )
+      const data = await res.json()
+      if (lastQuery.current !== qAtStart) return // búsqueda nueva en vuelo
+      const fresh = (data.results ?? []) as SearchResult[]
+      setResults((prev) => {
+        const seen = new Set(prev.map((r) => r.videoId))
+        return [...prev, ...fresh.filter((r) => !seen.has(r.videoId))]
+      })
+      setPage((p) => p + 1)
+      setHasMore(!!data.hasMore && fresh.length > 0)
+    } finally {
+      loadingMoreRef.current = false
+      setLoadingMore(false)
+    }
+  }
+  const loadMoreRef = useRef(loadMore)
+  loadMoreRef.current = loadMore
+
+  // Scroll infinito: el sentinel al final de la lista pide la página siguiente
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el) return
+    const ob = new IntersectionObserver(
+      (entries) => entries[0].isIntersecting && loadMoreRef.current(),
+      { rootMargin: '300px' },
+    )
+    ob.observe(el)
+    return () => ob.disconnect()
+  }, [results.length])
 
   const pick = async (r: SearchResult) => {
     setPendingPick(null)
@@ -641,6 +705,10 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
               </button>
             )
           })}
+          <div ref={sentinelRef} className="h-2" />
+          {loadingMore && (
+            <p className="py-2 text-center text-sm text-zinc-400">{t.searching}</p>
+          )}
         </div>
       )}
 
