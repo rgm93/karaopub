@@ -279,6 +279,17 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Aviso sobre licencias musicales */}
+      <section className="mx-auto max-w-3xl px-6 pb-6 text-center">
+        <p className="text-xs leading-relaxed text-zinc-500">
+          <span className="font-bold text-zinc-400">Sobre licencias:</span> KaraoPub es una
+          herramienta de gestión de cola y pantalla que embebe contenido de YouTube; no
+          suministra ni licencia contenido musical. Como con cualquier música pública en
+          un local, el establecimiento es responsable de disponer de las licencias de
+          comunicación pública exigibles (SGAE, AIE/AGEDI).
+        </p>
+      </section>
+
       {/* Footer */}
       <section className="mx-auto max-w-5xl px-6 pb-16 pt-8 text-center">
         <p className="text-xs text-zinc-600">
