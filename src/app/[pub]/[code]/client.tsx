@@ -420,6 +420,10 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
     })
     if (error) {
       setMsg(ERROR_MESSAGES[error.message] ?? 'No se pudo añadir. Inténtalo de nuevo.')
+      if (['requests_closed', 'not_accepting', 'session_closed'].includes(error.message)) {
+        clearSearch()
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
       return
     }
     const ids = [...myIds, data as string]
