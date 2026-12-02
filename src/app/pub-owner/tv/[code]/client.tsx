@@ -298,9 +298,15 @@ export default function TvClient({ code }: { code: string }) {
   // Si 'playing' quedó colgado (TV/cabina cerrada a media canción), la TV
   // lo cierra sola para que la cola retome el avance
   useEffect(() => {
-    if (started && hostKey && currentReq && isStalePlaying(currentReq)) {
-      rpc('karaoke_finish_current', { p_outcome: 'skipped' })
+    if (!started || !hostKey) return
+    const check = () => {
+      if (currentReq && isStalePlaying(currentReq)) {
+        rpc('karaoke_finish_current', { p_outcome: 'skipped' })
+      }
     }
+    check()
+    const t = setInterval(check, 30_000)
+    return () => clearInterval(t)
   }, [started, hostKey, currentReq, rpc])
 
   const finish = useCallback(

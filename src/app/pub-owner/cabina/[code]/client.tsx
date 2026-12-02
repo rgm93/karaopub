@@ -99,10 +99,16 @@ export default function CabinaClient({ code }: { code: string }) {
   // Si quedó una 'playing' colgada (cabina/TV cerrada a media canción), se
   // cierra sola para que la cola no quede bloqueada ni el cartel fijo
   useEffect(() => {
-    const cur = requests.find((r) => r.id === room?.current_request_id)
-    if (hostKey && cur && isStalePlaying(cur)) {
-      rpc('karaoke_finish_current', { p_outcome: 'skipped' })
+    if (!hostKey || !room?.current_request_id) return
+    const check = () => {
+      const cur = requests.find((r) => r.id === room?.current_request_id)
+      if (cur && isStalePlaying(cur)) {
+        rpc('karaoke_finish_current', { p_outcome: 'skipped' })
+      }
     }
+    check()
+    const t = setInterval(check, 30_000)
+    return () => clearInterval(t)
   }, [room?.current_request_id, requests, hostKey, rpc])
 
   if (loading) {

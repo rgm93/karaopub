@@ -9,6 +9,7 @@ type YTPlayer = {
   playVideo: () => void
   seekTo: (seconds: number, allowSeekAhead?: boolean) => void
   getDuration: () => number
+  getCurrentTime: () => number
   setVolume: (v: number) => void
   unloadModule?: (m: string) => void
   destroy: () => void
@@ -137,6 +138,26 @@ export function KaraokePlayer({ videoId, apiRef, onEnded, onError, onAutoplayBlo
     if (ready && videoId && playerRef.current) {
       playerRef.current.loadVideoById(videoId)
     }
+  }, [ready, videoId])
+
+  // Watchdog: a veces el iframe no dispara ENDED (p.ej. si seekTo al final
+  // deja el vídeo stallado en buffering). Si el tiempo queda clavado a
+  // <1.5s del final durante 3s, lo tratamos como terminado.
+  useEffect(() => {
+    if (!ready || !videoId) return
+    let frozen = 0
+    const t = setInterval(() => {
+      const p = playerRef.current
+      if (!p) return
+      const d = p.getDuration() || 0
+      const c = p.getCurrentTime() || 0
+      if (d > 0 && c >= d - 1.5) {
+        if (++frozen >= 3) cbRef.current.onEnded()
+      } else {
+        frozen = 0
+      }
+    }, 1000)
+    return () => clearInterval(t)
   }, [ready, videoId])
 
   return <div ref={containerRef} className="h-full w-full" />
