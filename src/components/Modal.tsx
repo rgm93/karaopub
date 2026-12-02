@@ -1,5 +1,9 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
+
+const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, iframe, [tabindex]:not([tabindex="-1"])'
+
 export function Modal({
   title,
   children,
@@ -17,13 +21,52 @@ export function Modal({
   danger?: boolean
   onClose: () => void
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    dialogRef.current?.focus()
+    return () => prev?.focus()
+  }, [])
+
+  // Atrapa el foco dentro del diálogo: lo de detrás no debe ser accionable
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      onClose()
+      return
+    }
+    if (e.key !== 'Tab' || !dialogRef.current) return
+    const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE))
+    if (items.length === 0) {
+      e.preventDefault()
+      return
+    }
+    const first = items[0]
+    const last = items[items.length - 1]
+    const active = document.activeElement
+    if (e.shiftKey && (active === first || active === dialogRef.current)) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
       onClick={onClose}
+      onKeyDown={onKeyDown}
     >
       <div
-        className="w-full max-w-sm rounded-2xl bg-zinc-900 p-5 text-center"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        className="w-full max-w-sm rounded-2xl bg-zinc-900 p-5 text-center outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-lg font-bold">{title}</h2>
