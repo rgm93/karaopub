@@ -87,6 +87,7 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
   const [nameSet, setNameSet] = useState(false)
   const [emoji, setEmoji] = useState('')
   const [duet, setDuet] = useState('')
+  const [duetOpen, setDuetOpen] = useState(false)
   const [showSung, setShowSung] = useState(false)
   const [sung, setSung] = useState<KaraokeRequest[] | null>(null)
   const [sungFilter, setSungFilter] = useState<'all' | 'mine'>('all')
@@ -132,6 +133,7 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
     if (pendingPick) {
       setPickStatus('loading')
       setDuet('')
+      setDuetOpen(false)
     }
   }, [pendingPick])
 
@@ -179,6 +181,7 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
     else setNotifPerm(Notification.permission)
     const l = localStorage.getItem('karaopub_lang')
     if (l === 'en' || l === 'es') setLang(l)
+    else if (navigator.language?.toLowerCase().startsWith('en')) setLang('en')
     const n = localStorage.getItem('karaopub_name')
     if (n) {
       setName(n)
@@ -273,8 +276,9 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
     setNameSet(true)
   }
 
-  // Nombre base en la cola: emoji opcional; el dúo se decide por canción en el modal
-  const stageName = [emoji, name.trim()].filter(Boolean).join(' ')
+  // Nombre base en la cola: emoji obligatorio, tras el nombre ("Rubén 🎸");
+  // el dúo se decide por canción en el modal
+  const stageName = [name.trim(), emoji].filter(Boolean).join(' ')
 
   const vote = async (score: number) => {
     if (!playing || !deviceKey) return
@@ -364,6 +368,14 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
     ob.observe(el)
     return () => ob.disconnect()
   }, [results.length])
+
+  const clearSearch = () => {
+    setQuery('')
+    setResults([])
+    setSearched(false)
+    setHasMore(false)
+    lastQuery.current = ''
+  }
 
   const pick = async (r: SearchResult) => {
     setPendingPick(null)
@@ -493,7 +505,7 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
             </div>
           )}
           <button
-            disabled={!name.trim()}
+            disabled={!name.trim() || !emoji}
             className="w-full rounded-xl bg-amber-500 py-4 text-lg font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-40"
           >
             {t.enter}
@@ -621,14 +633,17 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
         <div className="relative">
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              if (e.target.value === '') clearSearch()
+              else setQuery(e.target.value)
+            }}
             placeholder={t.searchPlaceholder}
             className="w-full rounded-xl bg-zinc-800 px-4 py-3 pr-10 outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
           />
           {query && (
             <button
               type="button"
-              onClick={() => setQuery('')}
+              onClick={clearSearch}
               aria-label={t.clearSearch}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200"
             >
@@ -807,41 +822,54 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
               {pendingPick.channel} · {t.previewHint}
             </p>
           )}
-          <input
-            value={duet}
-            onChange={(e) => setDuet(e.target.value)}
-            placeholder={t.duetPlaceholder}
-            maxLength={40}
-            className="mt-3 w-full rounded-xl bg-zinc-800 px-4 py-2.5 text-center text-sm outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
-          />
-          {(() => {
-            const others = [
-              ...new Set(
-                requests
-                  .filter((r) => r.status === 'queued' || r.status === 'playing')
-                  .map((r) => r.singer_name),
-              ),
-            ].filter((n) => n !== stageName && !n.includes('&'))
-            if (others.length === 0) return null
-            return (
-              <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-                {others.slice(0, 6).map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setDuet(duet === n ? '' : n)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
-                      duet === n
-                        ? 'bg-amber-500/30 text-amber-300 ring-1 ring-amber-400'
-                        : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-                    }`}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-            )
-          })()}
+          {duetOpen || duet ? (
+            <>
+              <input
+                value={duet}
+                onChange={(e) => setDuet(e.target.value)}
+                placeholder={t.duetPlaceholder}
+                maxLength={40}
+                autoFocus={duetOpen && !duet}
+                className="mt-3 w-full rounded-xl bg-zinc-800 px-4 py-2.5 text-center text-sm outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
+              />
+              {(() => {
+                const others = [
+                  ...new Set(
+                    requests
+                      .filter((r) => r.status === 'queued' || r.status === 'playing')
+                      .map((r) => r.singer_name),
+                  ),
+                ].filter((n) => n !== stageName && !n.includes('&'))
+                if (others.length === 0) return null
+                return (
+                  <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                    {others.slice(0, 6).map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setDuet(duet === n ? '' : n)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
+                          duet === n
+                            ? 'bg-amber-500/30 text-amber-300 ring-1 ring-amber-400'
+                            : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                )
+              })()}
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setDuetOpen(true)}
+              className="mt-3 w-full rounded-xl border border-dashed border-zinc-600 py-2.5 text-sm font-bold text-zinc-400 hover:border-amber-400 hover:text-amber-300"
+            >
+              {t.duetAdd}
+            </button>
+          )}
         </Modal>
       )}
       {showSung && (
