@@ -348,7 +348,7 @@ export default function TvClient({ code }: { code: string }) {
           </span>
         </h1>
         {room.promo_text && (
-          <p className="max-w-[760px] rounded-2xl bg-amber-500/15 px-6 py-2.5 text-center text-2xl font-black text-amber-300 ring-1 ring-amber-500/40">
+          <p className="max-w-[760px] rounded-2xl border-2 border-amber-500/60 bg-amber-500/15 px-6 py-2.5 text-center text-2xl font-black text-amber-300">
             {room.promo_text}
           </p>
         )}
@@ -357,7 +357,7 @@ export default function TvClient({ code }: { code: string }) {
       {/* ── Cuenta atrás: tira a todo lo ancho bajo la cabecera,
           fuera de las columnas — la cola y el QR se ven completos ── */}
       {started && interludeActive && !current && nextUp && (
-        <div className="mx-8 mb-6 flex items-center gap-6 rounded-2xl bg-zinc-900 px-6 py-3 ring-1 ring-amber-500/40">
+        <div className="mx-8 mb-6 flex items-center gap-6 rounded-2xl border-2 border-amber-500/60 bg-zinc-900 px-6 py-3">
           <p className="font-mono text-5xl font-black tabular-nums text-amber-400">
             {countdown}
           </p>
@@ -407,7 +407,7 @@ export default function TvClient({ code }: { code: string }) {
                 key={r.id}
                 className={`flex items-center gap-6 rounded-2xl p-5 ${
                   i === 0 && !current
-                    ? 'bg-amber-500/15 ring-1 ring-amber-500/50'
+                    ? 'border-2 border-amber-400/70 bg-amber-500/15'
                     : 'bg-zinc-900'
                 }`}
               >

@@ -750,7 +750,7 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
             <li
               key={r.id}
               className={`flex items-center gap-3 rounded-xl p-3 ${
-                myIds.includes(r.id) ? 'bg-amber-500/15 ring-1 ring-amber-500/40' : 'bg-zinc-900'
+                myIds.includes(r.id) ? 'border-2 border-amber-400/70 bg-amber-500/15' : 'bg-zinc-900'
               }`}
             >
               <button

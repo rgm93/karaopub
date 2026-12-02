@@ -636,7 +636,7 @@ export default function CabinaClient({ code }: { code: string }) {
                     dragIdx === i ? 'opacity-40' : ''
                   } ${
                     room.bgm_now_id === t.video_id
-                      ? 'bg-amber-500/15 ring-1 ring-amber-500/40'
+                      ? 'border-2 border-amber-400/70 bg-amber-500/15'
                       : 'bg-zinc-800/60'
                   }`}
                 >
