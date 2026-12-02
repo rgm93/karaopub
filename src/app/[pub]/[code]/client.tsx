@@ -271,8 +271,12 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
         .replace(/&.*$/, '')
         .replace(/\s+/g, ' ')
         .trim()
+    const icons = (s: string) => s.match(/\p{Extended_Pictographic}/gu)?.join('') ?? ''
     const taken = (clash ?? []).some(
-      (r) => r.singer_key !== deviceKey && base(r.singer_name) === base(n),
+      (r) =>
+        r.singer_key !== deviceKey &&
+        base(r.singer_name) === base(n) &&
+        icons(r.singer_name) === icons(emoji),
     )
     if (taken) {
       setNameTaken(true)
@@ -531,12 +535,12 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
           <Logo className="h-5 w-auto" />
           <span>Karao<span className="text-amber-400">Pub</span></span> · {room.name}
         </h1>
-        <p className="mt-0.5 flex items-center justify-center gap-2 text-sm text-zinc-400">
+        <p className="my-2 flex items-center justify-center gap-2.5 text-sm text-zinc-400">
           {t.hello} {stageName}
           <button
             onClick={() => setNameSet(false)}
             title={t.editName}
-            className="rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-bold text-zinc-300 hover:bg-zinc-700"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 text-sm leading-none hover:bg-zinc-700"
           >
             ✏️
           </button>
