@@ -223,7 +223,6 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
   useEffect(() => {
     if (closedNow && !wasClosed.current) {
       clearSearch()
-      setMsg(ERROR_MESSAGES[!room?.accepting_requests ? 'not_accepting' : 'requests_closed'])
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
     wasClosed.current = closedNow
@@ -433,10 +432,13 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
       p_duration: r.durationSeconds,
     })
     if (error) {
-      setMsg(ERROR_MESSAGES[error.message] ?? 'No se pudo añadir. Inténtalo de nuevo.')
+      // requests_closed/not_accepting ya lo anuncia la UI (banner/línea de pausa) — sin msg duplicado
       if (['requests_closed', 'not_accepting', 'session_closed'].includes(error.message)) {
+        if (error.message === 'session_closed') setMsg(ERROR_MESSAGES.session_closed)
         clearSearch()
         window.scrollTo({ top: 0, behavior: 'smooth' })
+      } else {
+        setMsg(ERROR_MESSAGES[error.message] ?? 'No se pudo añadir. Inténtalo de nuevo.')
       }
       return
     }
