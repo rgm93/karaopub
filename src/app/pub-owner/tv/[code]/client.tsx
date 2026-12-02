@@ -462,7 +462,7 @@ export default function TvClient({ code }: { code: string }) {
       )}
 
       {/* ── Contenido: cola + QR ── */}
-      <div className="flex min-h-0 flex-1 flex-row gap-8 px-8 pb-8">
+      <div className="flex min-h-0 flex-1 flex-row gap-8 px-8 pb-4">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <p className="mb-4 text-lg font-bold tracking-[0.3em] text-zinc-500">A CONTINUACIÓN</p>
           {queue.length === 0 && !current && (
@@ -510,7 +510,7 @@ export default function TvClient({ code }: { code: string }) {
 
       {/* ── Footer: música de fondo, a todo lo ancho y centrado ── */}
       {bgmVideo && (
-        <footer className="shrink-0 px-10 pb-3 text-center">
+        <footer className="shrink-0 px-10 pb-2 text-center">
           <p className="truncate text-lg text-zinc-500">
             🎵 Suena de fondo: {cleanTitle(bgmVideo.title)}
           </p>
