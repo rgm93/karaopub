@@ -34,6 +34,7 @@ export default function TvClient({ code }: { code: string }) {
   // 2) factor tv_zoom de la sala (el pub lo calibra desde la cabina, 0.94 por defecto)
   // 3) mide el resultado y lo reduce en pasos si aún sobresale (overscan, zoom…)
   const canvasRef = useRef<HTMLDivElement>(null)
+  const queueScrollRef = useRef<HTMLOListElement>(null)
   const [scale, setScale] = useState(1)
   const tvZoom = room?.tv_zoom ?? 0.94
   useEffect(() => {
@@ -107,6 +108,76 @@ export default function TvClient({ code }: { code: string }) {
 
   const current = requests.find((r) => r.id === room?.current_request_id) ?? null
   const queue = requests.filter((r) => r.status === 'queued')
+
+  // Auto-scroll lento de la cola en TV: el nº1 queda fijo (es el siguiente
+  // turno); si el resto no cabe, baja despacio, espera, y vuelve arriba
+  useEffect(() => {
+    const el = queueScrollRef.current
+    if (!el) return
+    let raf = 0
+    let last = performance.now()
+    let phase: 'top' | 'scroll' | 'bottom' = 'top'
+    let waitUntil = last + 2500
+    const step = (t: number) => {
+      const max = el.scrollHeight - el.clientHeight
+      if (max > 0) {
+        if (phase === 'scroll') {
+          el.scrollTop = Math.min(max, el.scrollTop + (t - last) * 0.04)
+          if (el.scrollTop >= max) {
+            phase = 'bottom'
+            waitUntil = t + 3500
+          }
+        } else if (t >= waitUntil) {
+          if (phase === 'bottom') {
+            el.scrollTop = 0
+            phase = 'top'
+            waitUntil = t + 2500
+          } else {
+            phase = 'scroll'
+          }
+        }
+      }
+      last = t
+      raf = requestAnimationFrame(step)
+    }
+    el.scrollTop = 0
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [queue.length])
+
+  const renderQueueItem = (r: (typeof queue)[number], i: number) => (
+    <li
+      key={r.id}
+      className={`flex items-center gap-6 rounded-2xl p-5 ${
+        i === 0 && !current
+          ? 'border-2 border-amber-400/70 bg-amber-500/15'
+          : 'bg-zinc-900'
+      }`}
+    >
+      <span
+        className={`w-14 text-center text-5xl font-black ${
+          i === 0 && !current ? 'text-amber-400' : 'text-zinc-600'
+        }`}
+      >
+        {i + 1}
+      </span>
+      {r.thumbnail_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={r.thumbnail_url}
+          alt=""
+          className="h-20 w-32 shrink-0 rounded-lg object-cover"
+        />
+      )}
+      <div className="min-w-0">
+        <p className="truncate text-4xl font-bold">
+          {r.is_celebration && '🎉 '}
+          {r.singer_name}
+        </p>
+        <p className="truncate text-2xl text-zinc-400">{cleanTitle(r.title)}</p>
+      </div>
+    </li>
+  )
   const nextUp = queue[0] ?? null
   const bgmVideo = (bgmId && bgm.find((t) => t.id === bgmId)) || bgm[0] || null
   const nextBgm = useCallback(() => {
@@ -401,41 +472,17 @@ export default function TvClient({ code }: { code: string }) {
               <p className="mt-3 text-3xl text-zinc-500">Escanea el QR y pide la primera canción</p>
             </div>
           )}
-          <ol className="min-h-0 flex-1 space-y-4 overflow-hidden">
-            {queue.slice(0, 8).map((r, i) => (
-              <li
-                key={r.id}
-                className={`flex items-center gap-6 rounded-2xl p-5 ${
-                  i === 0 && !current
-                    ? 'border-2 border-amber-400/70 bg-amber-500/15'
-                    : 'bg-zinc-900'
-                }`}
+          {queue.length > 0 && (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <ol>{renderQueueItem(queue[0], 0)}</ol>
+              <ol
+                ref={queueScrollRef}
+                className="mt-4 min-h-0 flex-1 space-y-4 overflow-hidden"
               >
-                <span
-                  className={`w-14 text-center text-5xl font-black ${
-                    i === 0 && !current ? 'text-amber-400' : 'text-zinc-600'
-                  }`}
-                >
-                  {i + 1}
-                </span>
-                {r.thumbnail_url && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={r.thumbnail_url}
-                    alt=""
-                    className="h-20 w-32 shrink-0 rounded-lg object-cover"
-                  />
-                )}
-                <div className="min-w-0">
-                  <p className="truncate text-4xl font-bold">
-                    {r.is_celebration && '🎉 '}
-                    {r.singer_name}
-                  </p>
-                  <p className="truncate text-2xl text-zinc-400">{cleanTitle(r.title)}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+                {queue.slice(1).map((r, i) => renderQueueItem(r, i + 1))}
+              </ol>
+            </div>
+          )}
         </section>
 
         <aside className="flex w-1/2 min-w-0 shrink-0 flex-col items-center justify-center gap-6 overflow-hidden rounded-2xl bg-zinc-900 p-8 text-center">

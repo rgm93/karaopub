@@ -28,6 +28,8 @@ export default function CabinaClient({ code }: { code: string }) {
   const [bVol, setBVol] = useState<number | null>(null)
   const [closeTime, setCloseTime] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
+  const [celebrateId, setCelebrateId] = useState<string | null>(null)
+  const [celebrateText, setCelebrateText] = useState('')
   const [houseOpen, setHouseOpen] = useState(false)
   const [houseQuery, setHouseQuery] = useState('')
   const [houseResults, setHouseResults] = useState<
@@ -479,9 +481,12 @@ export default function CabinaClient({ code }: { code: string }) {
               </div>
               <button
                 onClick={() => {
-                  const on = !r.is_celebration
-                  const txt = on ? (prompt('¿Qué se celebra? (ej: Cumple de Laura)') ?? '') : ''
-                  rpc('karaoke_celebrate', { p_request_id: r.id, p_on: on, p_text: txt })
+                  if (r.is_celebration) {
+                    rpc('karaoke_celebrate', { p_request_id: r.id, p_on: false, p_text: '' })
+                  } else {
+                    setCelebrateId(r.id)
+                    setCelebrateText('')
+                  }
                 }}
                 title={r.is_celebration ? 'Quitar celebración' : 'Marcar celebración 🎉'}
                 className={`rounded-lg px-3 py-2 disabled:opacity-40 ${
@@ -794,6 +799,54 @@ export default function CabinaClient({ code }: { code: string }) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {celebrateId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
+          onClick={() => setCelebrateId(null)}
+        >
+          <form
+            className="w-full max-w-sm rounded-2xl bg-zinc-900 p-5"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault()
+              rpc('karaoke_celebrate', {
+                p_request_id: celebrateId,
+                p_on: true,
+                p_text: celebrateText.trim(),
+              })
+              setCelebrateId(null)
+            }}
+          >
+            <h2 className="text-center text-lg font-bold">🎉 ¿Qué se celebra?</h2>
+            <p className="mt-1 truncate text-center text-sm text-zinc-400">
+              {queue.find((r) => r.id === celebrateId)?.singer_name}
+            </p>
+            <input
+              autoFocus
+              value={celebrateText}
+              onChange={(e) => setCelebrateText(e.target.value)}
+              placeholder="ej: Cumple de Laura"
+              className="mt-4 w-full rounded-xl bg-zinc-800 px-4 py-3 text-base outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
+            />
+            <div className="mt-4 grid gap-3">
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-pink-500 py-3.5 text-base font-bold text-zinc-950 hover:bg-pink-400"
+              >
+                🎉 ¡A celebrar!
+              </button>
+              <button
+                type="button"
+                onClick={() => setCelebrateId(null)}
+                className="w-full rounded-xl bg-zinc-800 py-3 font-bold hover:bg-zinc-700"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </main>
