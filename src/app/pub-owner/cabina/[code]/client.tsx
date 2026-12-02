@@ -27,6 +27,13 @@ export default function CabinaClient({ code }: { code: string }) {
   const [kVol, setKVol] = useState<number | null>(null)
   const [bVol, setBVol] = useState<number | null>(null)
   const [closeTime, setCloseTime] = useState('')
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [houseOpen, setHouseOpen] = useState(false)
+  const [houseQuery, setHouseQuery] = useState('')
+  const [houseResults, setHouseResults] = useState<
+    { videoId: string; title: string; channel: string; thumbnail: string; durationSeconds: number | null }[]
+  >([])
+  const [houseSearching, setHouseSearching] = useState(false)
 
   useEffect(() => {
     const k =
@@ -115,7 +122,7 @@ export default function CabinaClient({ code }: { code: string }) {
       : ''
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 bg-zinc-950 p-5 text-zinc-100">
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 bg-zinc-950 p-5 pb-24 text-zinc-100">
       <header className="flex items-center justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-black">
@@ -201,9 +208,7 @@ export default function CabinaClient({ code }: { code: string }) {
         </button>
         <button
           disabled={queue.length === 0}
-          onClick={() => {
-            if (confirm('¿Vaciar toda la cola?')) rpc('karaoke_clear_queue')
-          }}
+          onClick={() => setConfirmClear(true)}
           className="col-span-2 rounded-xl bg-zinc-800 py-3 font-bold text-red-300 hover:bg-zinc-700 disabled:opacity-40"
         >
           🗑 Vaciar cola ({queue.length})
@@ -214,23 +219,129 @@ export default function CabinaClient({ code }: { code: string }) {
       <section className="space-y-4 rounded-2xl bg-zinc-900 p-4">
         <p className="text-xs font-bold tracking-widest text-zinc-500">✨ LA NOCHE</p>
 
-        <button
-          onClick={async () => {
-            const { error } = await supabase.rpc('karaoke_add_house', {
-              p_code: code,
-              p_host_key: hostKey,
-            })
-            if (error)
-              setMsg(
-                error.message === 'no_history'
-                  ? 'Sin historial: canta alguien primero y luego el señuelo repite éxitos.'
-                  : 'No se pudo añadir la canción de la casa.',
-              )
-          }}
-          className="w-full rounded-xl bg-zinc-800 py-3 font-bold hover:bg-zinc-700 disabled:opacity-40"
-        >
-          🏠 Meter una canción de la casa (rompe el hielo)
-        </button>
+        <div>
+          <p className="text-sm font-bold text-zinc-300">
+            🏠 Canción de la casa (rompe el hielo)
+          </p>
+          <p className="mt-0.5 text-xs text-zinc-500">
+            Sale a nombre de «🏠 {room.name}» — aleatoria del historial o la eliges tú
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              onClick={async () => {
+                const { error } = await supabase.rpc('karaoke_add_house', {
+                  p_code: code,
+                  p_host_key: hostKey,
+                })
+                if (error)
+                  setMsg(
+                    error.message === 'no_history'
+                      ? 'Sin historial: canta alguien primero y luego la casa repite éxitos.'
+                      : error.message === 'queue_full'
+                        ? 'La cola está llena.'
+                        : 'No se pudo añadir la canción de la casa.',
+                  )
+              }}
+              className="flex-1 rounded-xl bg-zinc-800 py-3 font-bold hover:bg-zinc-700 disabled:opacity-40"
+            >
+              🎲 Aleatoria
+            </button>
+            <button
+              onClick={() => {
+                setHouseOpen((o) => !o)
+                setHouseResults([])
+                setHouseQuery('')
+              }}
+              className={`flex-1 rounded-xl py-3 font-bold ${
+                houseOpen
+                  ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
+                  : 'bg-zinc-800 hover:bg-zinc-700'
+              }`}
+            >
+              🔍 Elegir…
+            </button>
+          </div>
+          {houseOpen && (
+            <div className="mt-2 space-y-2">
+              <div className="flex gap-2">
+                <input
+                  value={houseQuery}
+                  onChange={(e) => setHouseQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      if (!houseQuery.trim() || houseSearching) return
+                      setHouseSearching(true)
+                      void fetch(`/api/search?q=${encodeURIComponent(houseQuery.trim())}`)
+                        .then((r) => r.json())
+                        .then((d) => setHouseResults(d.results ?? []))
+                        .finally(() => setHouseSearching(false))
+                    }
+                  }}
+                  placeholder="Canción, artista…"
+                  className="min-w-0 flex-1 rounded-xl bg-zinc-800 px-4 py-2 text-sm outline-none placeholder:text-zinc-600 focus:ring-2 focus:ring-amber-400"
+                />
+                <button
+                  disabled={houseSearching || !houseQuery.trim()}
+                  onClick={() => {
+                    setHouseSearching(true)
+                    void fetch(`/api/search?q=${encodeURIComponent(houseQuery.trim())}`)
+                      .then((r) => r.json())
+                      .then((d) => setHouseResults(d.results ?? []))
+                      .finally(() => setHouseSearching(false))
+                  }}
+                  className="shrink-0 rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-40"
+                >
+                  {houseSearching ? '…' : 'Buscar'}
+                </button>
+              </div>
+              {houseResults.length > 0 && (
+                <div className="max-h-56 space-y-1.5 overflow-y-auto">
+                  {houseResults.map((r) => (
+                    <button
+                      key={r.videoId}
+                      onClick={async () => {
+                        const { error } = await supabase.rpc('karaoke_add_house', {
+                          p_code: code,
+                          p_host_key: hostKey,
+                          p_video_id: r.videoId,
+                          p_title: r.title,
+                          p_channel: r.channel,
+                          p_thumb: r.thumbnail,
+                          p_duration: r.durationSeconds,
+                        })
+                        if (error)
+                          setMsg(
+                            error.message === 'duplicate_song'
+                              ? 'Ese vídeo ya está en cola o sonando.'
+                              : error.message === 'queue_full'
+                                ? 'La cola está llena.'
+                                : 'No se pudo añadir la canción de la casa.',
+                          )
+                        else {
+                          setHouseResults([])
+                          setHouseQuery('')
+                          setHouseOpen(false)
+                        }
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg bg-zinc-800/60 p-2 text-left hover:bg-zinc-800"
+                    >
+                      {r.thumbnail && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={r.thumbnail}
+                          alt=""
+                          className="h-9 w-14 shrink-0 rounded object-cover"
+                        />
+                      )}
+                      <p className="min-w-0 flex-1 truncate text-xs font-medium">{r.title}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         <div>
           <label className="text-sm font-bold text-zinc-300">
@@ -651,6 +762,40 @@ export default function CabinaClient({ code }: { code: string }) {
           </div>
         </div>
       </section>
+
+      {confirmClear && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
+          onClick={() => setConfirmClear(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-zinc-900 p-5 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-lg font-bold">¿Vaciar toda la cola?</h2>
+            <p className="mt-2 text-sm text-zinc-400">
+              Se quitarán las {queue.length} canciones pendientes.
+            </p>
+            <div className="mt-5 grid gap-3">
+              <button
+                onClick={() => {
+                  setConfirmClear(false)
+                  void rpc('karaoke_clear_queue')
+                }}
+                className="w-full rounded-xl bg-red-500 py-3.5 text-base font-bold text-zinc-950 hover:bg-red-400"
+              >
+                Sí, vaciarla
+              </button>
+              <button
+                onClick={() => setConfirmClear(false)}
+                className="w-full rounded-xl bg-zinc-800 py-3 font-bold hover:bg-zinc-700"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   )
 }

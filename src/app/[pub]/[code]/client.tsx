@@ -258,13 +258,22 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
     const n = name.trim()
     if (!n || !room) return
     // ¿Ya hay alguien con ese nombre en la cola (desde otro dispositivo)?
+    // Compara el nombre base: sin emoji ("Rubén 🎸") ni pareja de dúo ("& Marta")
     const { data: clash } = await supabase
       .from('karaoke_requests')
-      .select('singer_key')
+      .select('singer_name, singer_key')
       .eq('room_id', room.id)
       .in('status', ['queued', 'playing'])
-      .ilike('singer_name', n)
-    const taken = (clash ?? []).some((r) => r.singer_key !== deviceKey)
+    const base = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/\p{Extended_Pictographic}/gu, '')
+        .replace(/&.*$/, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    const taken = (clash ?? []).some(
+      (r) => r.singer_key !== deviceKey && base(r.singer_name) === base(n),
+    )
     if (taken) {
       setNameTaken(true)
       return
@@ -518,25 +527,19 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 overflow-x-hidden bg-zinc-950 p-5 text-zinc-100 sm:max-w-lg">
       <header className="text-center">
-        <div className="flex items-center justify-center gap-3">
-          <h1 className="flex items-center justify-center gap-2 text-xl font-black">
-            <Logo className="h-5 w-auto" />
-            <span>Karao<span className="text-amber-400">Pub</span></span> · {room.name}
-          </h1>
+        <h1 className="flex items-center justify-center gap-2 text-xl font-black">
+          <Logo className="h-5 w-auto" />
+          <span>Karao<span className="text-amber-400">Pub</span></span> · {room.name}
+        </h1>
+        <p className="mt-0.5 flex items-center justify-center gap-2 text-sm text-zinc-400">
+          {t.hello} {stageName}
           <button
-            onClick={() => {
-              const next = lang === 'es' ? 'en' : 'es'
-              setLang(next)
-              localStorage.setItem('karaopub_lang', next)
-            }}
-            title={lang === 'es' ? 'Switch to English' : 'Cambiar a español'}
-            className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-bold text-zinc-300 hover:bg-zinc-700"
+            onClick={() => setNameSet(false)}
+            title={t.editName}
+            className="rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-bold text-zinc-300 hover:bg-zinc-700"
           >
-            {lang === 'es' ? 'EN' : 'ES'}
+            ✏️
           </button>
-        </div>
-        <p className="text-sm text-zinc-400">
-          {t.hello} {stageName} 👋
         </p>
         {notifPerm === 'default' && (
           <button
