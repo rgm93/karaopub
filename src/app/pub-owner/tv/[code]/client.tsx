@@ -485,18 +485,18 @@ export default function TvClient({ code }: { code: string }) {
           )}
         </section>
 
-        <aside className="flex w-1/2 min-w-0 shrink-0 flex-col items-center justify-center gap-6 overflow-hidden rounded-2xl bg-zinc-900 p-8 text-center">
-          <div className="w-full max-w-[300px] shrink-0 rounded-2xl bg-white p-4">
-            <QRImage url={guestUrl} size={280} />
+        <aside className="flex w-1/2 min-w-0 shrink-0 flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl bg-zinc-900 p-6 text-center">
+          <div className="w-full max-w-[240px] shrink-0 rounded-2xl bg-white p-3">
+            <QRImage url={guestUrl} size={220} />
           </div>
           <div>
-            <p className="text-5xl font-bold">Pide tu canción</p>
-            <p className="mt-4 text-xl text-zinc-400">
+            <p className="text-4xl font-bold">Pide tu canción</p>
+            <p className="mt-3 text-lg text-zinc-400">
               Escanea el QR o entra en{' '}
               <span className="font-mono text-zinc-200">karaopub.pubify.es/join</span>
             </p>
-            <p className="mt-4 text-lg text-zinc-500">y escribe el código</p>
-            <p className="mt-3 font-mono text-5xl font-black tracking-[0.3em] text-amber-400">
+            <p className="mt-3 text-base text-zinc-500">y escribe el código</p>
+            <p className="mt-2 font-mono text-4xl font-black tracking-[0.3em] text-amber-400">
               {code}
             </p>
           </div>

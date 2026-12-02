@@ -289,14 +289,15 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
     setNameTaken(false)
     setNameSet(true)
     // Refleja el nuevo nombre+icono en sus canciones ya pedidas (cola/TV).
-    // Casa por deviceKey y también por el nombre anterior (por si el
-    // dispositivo regeneró su clave pero sus canciones llevan su nombre)
+    // Casa por deviceKey, por el nombre anterior y por los IDs que este
+    // dispositivo pidió (karaopub_my_*): triple vía para no fallar nunca
     supabase
       .rpc('karaoke_rename_singer', {
         p_code: code,
         p_singer_key: deviceKey,
         p_singer: `${n} ${emoji}`.trim(),
         p_old: prev || null,
+        p_ids: myIds.length ? myIds : null,
       })
       .then(({ error }) => {
         if (error) setMsg('No se pudo actualizar tu nombre en la cola')
