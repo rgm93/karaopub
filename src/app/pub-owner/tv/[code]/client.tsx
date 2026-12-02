@@ -550,11 +550,6 @@ export default function TvClient({ code }: { code: string }) {
                 </span>
               </p>
             )}
-            {nextUp && (
-              <p className="mt-2 truncate text-base text-zinc-400">
-                Después: {nextUp.singer_name} — {cleanTitle(nextUp.title)}
-              </p>
-            )}
           </div>
           {current.applause > 0 && (
             <div className="pointer-events-none absolute top-8 right-8 rounded-2xl bg-black/70 px-6 py-4 text-center">
