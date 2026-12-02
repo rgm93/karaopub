@@ -510,7 +510,7 @@ export default function TvClient({ code }: { code: string }) {
 
       {/* ── Footer: música de fondo, a todo lo ancho y centrado ── */}
       {bgmVideo && (
-        <footer className="shrink-0 px-10 pb-2 text-center">
+        <footer className="shrink-0 px-10 pb-2 pt-3 text-center">
           <p className="truncate text-lg text-zinc-500">
             🎵 Suena de fondo: {cleanTitle(bgmVideo.title)}
           </p>
