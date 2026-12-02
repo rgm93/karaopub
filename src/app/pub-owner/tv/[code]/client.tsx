@@ -483,11 +483,6 @@ export default function TvClient({ code }: { code: string }) {
               </ol>
             </div>
           )}
-          {bgmVideo && (
-            <p className="mt-4 shrink-0 truncate text-lg text-zinc-500">
-              🎵 Suena de fondo: {cleanTitle(bgmVideo.title)}
-            </p>
-          )}
         </section>
 
         <aside className="flex w-1/2 min-w-0 shrink-0 flex-col items-center justify-center gap-6 overflow-hidden rounded-2xl bg-zinc-900 p-8 text-center">
@@ -512,6 +507,15 @@ export default function TvClient({ code }: { code: string }) {
           )}
         </aside>
       </div>
+
+      {/* ── Footer: música de fondo, a todo lo ancho y centrado ── */}
+      {bgmVideo && (
+        <footer className="shrink-0 px-10 pb-3 text-center">
+          <p className="truncate text-lg text-zinc-500">
+            🎵 Suena de fondo: {cleanTitle(bgmVideo.title)}
+          </p>
+        </footer>
+      )}
 
       {/* ── Overlay: reproduciendo ── */}
       {started && current && doneId !== current.id && (
