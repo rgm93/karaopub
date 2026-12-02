@@ -287,6 +287,12 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
     setName(n)
     setNameTaken(false)
     setNameSet(true)
+    // Refleja el nuevo nombre+icono en sus canciones ya pedidas (cola/TV)
+    void supabase.rpc('karaoke_rename_singer', {
+      p_code: code,
+      p_singer_key: deviceKey,
+      p_singer: `${n} ${emoji}`.trim(),
+    })
   }
 
   // Nombre base en la cola: emoji obligatorio, tras el nombre ("Rubén 🎸");
