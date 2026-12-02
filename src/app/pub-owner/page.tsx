@@ -266,7 +266,7 @@ export default function PubOwnerPage() {
             <div className="rounded-xl bg-zinc-800 p-3 text-center">
               <p className="text-xs text-zinc-400">
                 En la tele entra en{' '}
-                <span className="font-mono text-zinc-200">karaopub.vercel.app/pub-owner/tv</span>{' '}
+                <span className="font-mono text-zinc-200">karaopub.pubify.es/pub-owner/tv</span>{' '}
                 y escribe:
               </p>
               <p className="my-1 font-mono text-3xl font-black tracking-[0.4em] text-amber-400">

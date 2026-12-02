@@ -446,7 +446,7 @@ export default function TvClient({ code }: { code: string }) {
             <p className="text-5xl font-bold">Pide tu canción</p>
             <p className="mt-4 text-xl text-zinc-400">
               Escanea el QR o entra en{' '}
-              <span className="font-mono text-zinc-200">karaopub.vercel.app/join</span>
+              <span className="font-mono text-zinc-200">karaopub.pubify.es/join</span>
             </p>
             <p className="mt-4 text-lg text-zinc-500">y escribe el código</p>
             <p className="mt-3 font-mono text-5xl font-black tracking-[0.3em] text-amber-400">
