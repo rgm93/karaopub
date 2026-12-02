@@ -8,6 +8,7 @@ import { YtPreview } from '@/components/YtPreview'
 import { STR, type Lang } from '@/lib/i18n'
 import type { KaraokeRequest, SearchResult } from '@/lib/types'
 import { cleanTitle, songKey } from '@/lib/cleanTitle'
+import { isStalePlaying } from '@/lib/stalePlaying'
 
 const ERROR_MESSAGES: Record<string, string> = {
   room_not_found: 'La sala no existe.',
@@ -206,7 +207,10 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
   }
 
   const queue = requests.filter((r) => r.status === 'queued')
-  const playing = requests.find((r) => r.status === 'playing') ?? null
+  // Una 'playing' colgada (cabina/TV cerrada a media canción) no cuenta
+  // como sonando — si ya pasó su duración, el cartel se oculta
+  const playingReq = requests.find((r) => r.status === 'playing') ?? null
+  const playing = playingReq && !isStalePlaying(playingReq) ? playingReq : null
   const imNext =
     queue.length > 0 &&
     myIds.includes(queue[0].id) &&

@@ -6,6 +6,7 @@ import { useRoom } from '@/lib/useRoom'
 import { QRImage } from '@/components/QRImage'
 import { Logo } from '@/components/Logo'
 import { cleanTitle } from '@/lib/cleanTitle'
+import { isStalePlaying } from '@/lib/stalePlaying'
 
 export default function CabinaClient({ code }: { code: string }) {
   const { room, requests, bgm, loading, notFound } = useRoom(code)
@@ -95,6 +96,15 @@ export default function CabinaClient({ code }: { code: string }) {
     load()
   }, [room?.id, room?.voting_enabled, requests])
 
+  // Si quedó una 'playing' colgada (cabina/TV cerrada a media canción), se
+  // cierra sola para que la cola no quede bloqueada ni el cartel fijo
+  useEffect(() => {
+    const cur = requests.find((r) => r.id === room?.current_request_id)
+    if (hostKey && cur && isStalePlaying(cur)) {
+      rpc('karaoke_finish_current', { p_outcome: 'skipped' })
+    }
+  }, [room?.current_request_id, requests, hostKey, rpc])
+
   if (loading) {
     return <main className="flex min-h-dvh items-center justify-center bg-zinc-950 text-zinc-400">Cargando…</main>
   }
@@ -116,7 +126,9 @@ export default function CabinaClient({ code }: { code: string }) {
     )
   }
 
-  const current = requests.find((r) => r.id === room.current_request_id) ?? null
+  const currentReq = requests.find((r) => r.id === room.current_request_id) ?? null
+  // Una 'playing' colgada no se muestra mientras el efecto la cierra
+  const current = currentReq && !isStalePlaying(currentReq) ? currentReq : null
   const queue = requests.filter((r) => r.status === 'queued')
   const guestUrl =
     room.pub_id && typeof window !== 'undefined'

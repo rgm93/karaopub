@@ -9,6 +9,7 @@ import { Logo } from '@/components/Logo'
 import { KaraokePlayer } from '@/components/KaraokePlayer'
 import type { PlayerApi } from '@/components/KaraokePlayer'
 import { cleanTitle } from '@/lib/cleanTitle'
+import { isStalePlaying } from '@/lib/stalePlaying'
 
 export default function TvClient({ code }: { code: string }) {
   const router = useRouter()
@@ -106,7 +107,9 @@ export default function TvClient({ code }: { code: string }) {
     return () => clearInterval(iv)
   }, [code, hostKey, router])
 
-  const current = requests.find((r) => r.id === room?.current_request_id) ?? null
+  const currentReq = requests.find((r) => r.id === room?.current_request_id) ?? null
+  // Una 'playing' colgada (TV/cabina cerrada a media canción) no se muestra
+  const current = currentReq && !isStalePlaying(currentReq) ? currentReq : null
   const queue = requests.filter((r) => r.status === 'queued')
 
   // Auto-scroll lento de la cola en TV: el nº1 queda fijo (es el siguiente
@@ -291,6 +294,14 @@ export default function TvClient({ code }: { code: string }) {
     }
     prevQueueLen.current = queue.length
   }, [started, room, hostKey, queue.length, now, rpc])
+
+  // Si 'playing' quedó colgado (TV/cabina cerrada a media canción), la TV
+  // lo cierra sola para que la cola retome el avance
+  useEffect(() => {
+    if (started && hostKey && currentReq && isStalePlaying(currentReq)) {
+      rpc('karaoke_finish_current', { p_outcome: 'skipped' })
+    }
+  }, [started, hostKey, currentReq, rpc])
 
   const finish = useCallback(
     (outcome: 'done' | 'skipped' | 'error') => {
