@@ -215,6 +215,20 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
   const requestsClosed =
     !!room?.requests_close_at && new Date(room.requests_close_at).getTime() <= Date.now()
 
+  // Si las peticiones se cierran mientras el cliente navega resultados
+  // (pausa del pub o llega la hora de cierre), limpia la búsqueda y sube
+  // al aviso — queda solo la cola
+  const closedNow = !!room && (!room.accepting_requests || requestsClosed)
+  const wasClosed = useRef(closedNow)
+  useEffect(() => {
+    if (closedNow && !wasClosed.current) {
+      clearSearch()
+      setMsg(ERROR_MESSAGES[!room?.accepting_requests ? 'not_accepting' : 'requests_closed'])
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    wasClosed.current = closedNow
+  }, [closedNow])
+
   // Espera estimada por posición: duración de las canciones de delante + interludios
   const avgSong = queue.length
     ? queue.reduce((a, r) => a + (r.duration_seconds ?? 240), 0) / queue.length
