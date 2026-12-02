@@ -690,7 +690,7 @@ export default function CabinaClient({ code }: { code: string }) {
       </section>
 
       {/* Enlaces */}
-      <section className="grid gap-4 pb-8 sm:grid-cols-2">
+      <section className="grid gap-4 pb-8 sm:grid-cols-2 sm:items-start">
         <div className="rounded-2xl bg-zinc-900 p-4 text-center">
           <div className="mx-auto w-fit rounded-xl bg-white p-2">
             <QRImage url={guestUrl} size={140} />
