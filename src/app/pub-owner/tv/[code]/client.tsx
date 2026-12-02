@@ -483,6 +483,11 @@ export default function TvClient({ code }: { code: string }) {
               </ol>
             </div>
           )}
+          {bgmVideo && (
+            <p className="mt-4 shrink-0 truncate text-lg text-zinc-500">
+              🎵 Suena de fondo: {cleanTitle(bgmVideo.title)}
+            </p>
+          )}
         </section>
 
         <aside className="flex w-1/2 min-w-0 shrink-0 flex-col items-center justify-center gap-6 overflow-hidden rounded-2xl bg-zinc-900 p-8 text-center">
@@ -568,10 +573,6 @@ export default function TvClient({ code }: { code: string }) {
               onAutoplayBlocked={() => setAutoplayBlocked(true)}
             />
           </div>
-          {/* Línea discreta abajo-izquierda, bajo la columna de la cola */}
-          <p className="absolute bottom-1 left-10 z-30 max-w-[44%] truncate rounded-lg bg-zinc-950/80 px-4 py-1 text-lg text-zinc-400">
-            🎵 Suena de fondo: {cleanTitle(bgmVideo.title)}
-          </p>
         </>
       )}
 
