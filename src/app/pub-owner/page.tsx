@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { QRImage } from '@/components/QRImage'
 import { Logo } from '@/components/Logo'
+import { Modal } from '@/components/Modal'
 import type { Room } from '@/lib/types'
 
 type MySession = { code: string; host_key: string; room_id: string; pub_name: string }
@@ -19,6 +20,7 @@ export default function PubOwnerPage() {
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [pairCode, setPairCode] = useState<string | null>(null)
+  const [confirmClose, setConfirmClose] = useState(false)
 
   const [maxSongs, setMaxSongs] = useState(5)
   const [interlude, setInterlude] = useState(60)
@@ -130,7 +132,8 @@ export default function PubOwnerPage() {
   }
 
   const closeSession = async () => {
-    if (!session || !confirm('¿Cerrar la sesión actual? Los clientes ya no podrán unirse.')) return
+    setConfirmClose(false)
+    if (!session) return
     setBusy(true)
     await supabase.rpc('karaoke_close_session', {
       p_code: session.code,
@@ -301,7 +304,7 @@ export default function PubOwnerPage() {
             🔄 Nueva sesión (nuevo código+QR)
           </button>
           <button
-            onClick={closeSession}
+            onClick={() => setConfirmClose(true)}
             disabled={busy}
             className="w-full rounded-xl bg-red-500/15 px-4 py-2 text-sm text-red-300 hover:bg-red-500/25 disabled:opacity-40"
           >
@@ -535,6 +538,17 @@ export default function PubOwnerPage() {
           </div>
         )}
       </section>
+      {confirmClose && (
+        <Modal
+          title="¿Cerrar la sesión?"
+          confirmLabel="⏹ Cerrar sesión"
+          danger
+          onConfirm={closeSession}
+          onClose={() => setConfirmClose(false)}
+        >
+          <p>Los clientes ya no podrán unirse ni pedir canciones.</p>
+        </Modal>
+      )}
     </main>
   )
 }

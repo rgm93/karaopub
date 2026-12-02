@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useRoom } from '@/lib/useRoom'
 import { Logo } from '@/components/Logo'
 import { YtPreview } from '@/components/YtPreview'
+import { Modal } from '@/components/Modal'
 import { STR, type Lang } from '@/lib/i18n'
 import type { KaraokeRequest, SearchResult } from '@/lib/types'
 import { cleanTitle, songKey } from '@/lib/cleanTitle'
@@ -31,52 +32,6 @@ const reqToPick = (r: KaraokeRequest): SearchResult => ({
   thumbnail: r.thumbnail_url ?? '',
   durationSeconds: r.duration_seconds,
 })
-
-function Modal({
-  title,
-  children,
-  confirmLabel = 'Confirmar',
-  confirmDisabled = false,
-  onConfirm,
-  onClose,
-}: {
-  title: string
-  children: React.ReactNode
-  confirmLabel?: React.ReactNode
-  confirmDisabled?: boolean
-  onConfirm: () => void
-  onClose: () => void
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-sm rounded-2xl bg-zinc-900 p-5 text-center"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-lg font-bold">{title}</h2>
-        <div className="mt-2 text-sm text-zinc-400">{children}</div>
-        <div className="mt-5 grid gap-3">
-          <button
-            onClick={onConfirm}
-            disabled={confirmDisabled}
-            className="w-full rounded-xl bg-amber-500 py-3.5 text-base font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-40"
-          >
-            {confirmLabel}
-          </button>
-          <button
-            onClick={onClose}
-            className="w-full rounded-xl bg-zinc-800 py-3 font-bold hover:bg-zinc-700"
-          >
-            Cancelar
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 export default function SalaClient({ pubId, code }: { pubId: string; code: string }) {
   const { room, requests, loading, notFound } = useRoom(code)
