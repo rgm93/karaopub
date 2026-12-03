@@ -50,7 +50,6 @@ export default function TvPairPage() {
           placeholder="123456"
           maxLength={6}
           inputMode="numeric"
-          autoFocus
           className="rounded-2xl bg-zinc-900 px-4 py-4 text-center font-mono text-3xl tracking-[0.4em] outline-none focus:ring-2 focus:ring-amber-400"
         />
         <button

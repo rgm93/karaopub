@@ -43,7 +43,6 @@ export default function JoinPage() {
           placeholder="ABCDE"
           maxLength={5}
           autoCapitalize="characters"
-          autoFocus
           className="rounded-2xl bg-zinc-900 px-4 py-4 text-center font-mono text-3xl tracking-[0.4em] uppercase outline-none focus:ring-2 focus:ring-amber-400"
         />
         <button

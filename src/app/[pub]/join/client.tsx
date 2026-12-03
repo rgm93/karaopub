@@ -80,7 +80,6 @@ export default function JoinClient({ pubId }: { pubId: string }) {
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           placeholder="Código"
           maxLength={5}
-          autoFocus
           className="w-full rounded-xl bg-zinc-800 px-4 py-3 text-center text-2xl font-bold tracking-[0.5em] uppercase outline-none placeholder:text-sm placeholder:tracking-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
         />
         <button

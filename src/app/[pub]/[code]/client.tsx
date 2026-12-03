@@ -467,7 +467,6 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
             }}
             placeholder={t.namePlaceholder}
             maxLength={40}
-            autoFocus
             className="w-full rounded-xl bg-zinc-800 px-4 py-4 text-center text-xl outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
           />
           <div>
@@ -830,7 +829,6 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
                 onChange={(e) => setDuet(e.target.value)}
                 placeholder={t.duetPlaceholder}
                 maxLength={40}
-                autoFocus={duetOpen && !duet}
                 className="mt-3 w-full rounded-xl bg-zinc-800 px-4 py-2.5 text-center text-sm outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
               />
               {(() => {

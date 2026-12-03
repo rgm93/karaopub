@@ -298,6 +298,7 @@ export default function CabinaClient({ code }: { code: string }) {
                         .finally(() => setHouseSearching(false))
                     }
                   }}
+                  enterKeyHint="search"
                   placeholder="Canción, artista…"
                   className="min-w-0 flex-1 rounded-xl bg-zinc-800 px-4 py-2 text-sm outline-none placeholder:text-zinc-600 focus:ring-2 focus:ring-amber-400"
                 />
@@ -588,6 +589,7 @@ export default function CabinaClient({ code }: { code: string }) {
           <input
             value={bgmQuery}
             onChange={(e) => setBgmQuery(e.target.value)}
+            enterKeyHint="search"
             placeholder="Buscar música en YouTube…"
             className="min-w-0 flex-1 rounded-xl bg-zinc-800 px-3 py-2 text-sm outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
           />
@@ -843,7 +845,6 @@ export default function CabinaClient({ code }: { code: string }) {
               {queue.find((r) => r.id === celebrateId)?.singer_name}
             </p>
             <input
-              autoFocus
               value={celebrateText}
               onChange={(e) => setCelebrateText(e.target.value)}
               placeholder="ej: Cumple de Laura"
