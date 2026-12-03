@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Logo } from '@/components/Logo'
 
 // ── Mocks de dispositivo (CSS puro, sin imágenes) ──
@@ -201,6 +202,13 @@ function TVMock() {
 export default function Home() {
   return (
     <main className="min-h-dvh bg-zinc-950 text-zinc-100">
+      {/* Acceso para el personal del bar */}
+      <Link
+        href="/sign-in"
+        className="fixed right-4 top-4 z-40 rounded-xl border border-zinc-700 px-3 py-1.5 text-xs font-bold text-zinc-300 hover:border-amber-400 hover:text-amber-400"
+      >
+        Iniciar sesión
+      </Link>
       {/* Hero */}
       <section className="mx-auto flex max-w-5xl flex-col items-center px-6 pt-20 pb-16 text-center">
         <Logo className="h-12 w-auto" />
