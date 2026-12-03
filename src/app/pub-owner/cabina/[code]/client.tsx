@@ -31,6 +31,9 @@ export default function CabinaClient({ code }: { code: string }) {
   const [confirmClear, setConfirmClear] = useState(false)
   const [celebrateId, setCelebrateId] = useState<string | null>(null)
   const [celebrateText, setCelebrateText] = useState('')
+  useEffect(() => {
+    if (celebrateId) document.getElementById('celebrate-input')?.focus()
+  }, [celebrateId])
   const [houseOpen, setHouseOpen] = useState(false)
   const [houseQuery, setHouseQuery] = useState('')
   const [houseResults, setHouseResults] = useState<
@@ -845,6 +848,7 @@ export default function CabinaClient({ code }: { code: string }) {
               {queue.find((r) => r.id === celebrateId)?.singer_name}
             </p>
             <input
+              id="celebrate-input"
               value={celebrateText}
               onChange={(e) => setCelebrateText(e.target.value)}
               placeholder="ej: Cumple de Laura"

@@ -44,6 +44,9 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
   const [emoji, setEmoji] = useState('')
   const [duet, setDuet] = useState('')
   const [duetOpen, setDuetOpen] = useState(false)
+  useEffect(() => {
+    if (duetOpen) document.getElementById('duet-input')?.focus()
+  }, [duetOpen])
   const [showSung, setShowSung] = useState(false)
   const [sung, setSung] = useState<KaraokeRequest[] | null>(null)
   const [sungFilter, setSungFilter] = useState<'all' | 'mine'>('all')
@@ -825,6 +828,7 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
           {duetOpen || duet ? (
             <>
               <input
+                id="duet-input"
                 value={duet}
                 onChange={(e) => setDuet(e.target.value)}
                 placeholder={t.duetPlaceholder}

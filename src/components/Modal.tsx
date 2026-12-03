@@ -25,7 +25,10 @@ export function Modal({
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
-    dialogRef.current?.focus()
+    // Si el diálogo contiene un input, lo enfoca directamente: abrir el diálogo
+    // es un gesto del usuario, así que en Android también se abre el teclado
+    const inner = dialogRef.current?.querySelector<HTMLElement>('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea')
+    ;(inner ?? dialogRef.current)?.focus()
     return () => prev?.focus()
   }, [])
 
