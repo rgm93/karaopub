@@ -44,6 +44,9 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
   const [emoji, setEmoji] = useState('')
   const [duet, setDuet] = useState('')
   const [duetOpen, setDuetOpen] = useState(false)
+  useEffect(() => {
+    if (duetOpen) document.getElementById('duet-input')?.focus()
+  }, [duetOpen])
   const [showSung, setShowSung] = useState(false)
   const [sung, setSung] = useState<KaraokeRequest[] | null>(null)
   const [sungFilter, setSungFilter] = useState<'all' | 'mine'>('all')
@@ -467,7 +470,6 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
             }}
             placeholder={t.namePlaceholder}
             maxLength={40}
-            autoFocus
             className="w-full rounded-xl bg-zinc-800 px-4 py-4 text-center text-xl outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
           />
           <div>
@@ -826,11 +828,11 @@ export default function SalaClient({ pubId, code }: { pubId: string; code: strin
           {duetOpen || duet ? (
             <>
               <input
+                id="duet-input"
                 value={duet}
                 onChange={(e) => setDuet(e.target.value)}
                 placeholder={t.duetPlaceholder}
                 maxLength={40}
-                autoFocus={duetOpen && !duet}
                 className="mt-3 w-full rounded-xl bg-zinc-800 px-4 py-2.5 text-center text-sm outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400"
               />
               {(() => {

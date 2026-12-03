@@ -22,9 +22,9 @@ export default function PubOwnerPage() {
   const [pairCode, setPairCode] = useState<string | null>(null)
   const [confirmClose, setConfirmClose] = useState(false)
 
-  const [maxSongs, setMaxSongs] = useState(5)
-  const [interlude, setInterlude] = useState(60)
-  const [maxQueue, setMaxQueue] = useState(100)
+  const [maxSongs, setMaxSongs] = useState('5')
+  const [interlude, setInterlude] = useState('60')
+  const [maxQueue, setMaxQueue] = useState('100')
   const [queueMode, setQueueMode] = useState<'fifo' | 'rotation'>('fifo')
   const [voting, setVoting] = useState(false)
   const [blocks, setBlocks] = useState<{ id: string; term: string }[]>([])
@@ -74,9 +74,9 @@ export default function PubOwnerPage() {
       if (roomRow) {
         const rr = roomRow as Room
         setRoom(rr)
-        setMaxSongs(rr.max_songs_per_singer)
-        setInterlude(rr.interlude_seconds)
-        setMaxQueue(rr.max_queue)
+        setMaxSongs(String(rr.max_songs_per_singer))
+        setInterlude(String(rr.interlude_seconds))
+        setMaxQueue(String(rr.max_queue))
         setQueueMode(rr.queue_mode)
         setVoting(rr.voting_enabled)
         setLogoUrl(rr.logo_url ?? '')
@@ -156,15 +156,27 @@ export default function PubOwnerPage() {
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaved(false)
+    // Number() y no parseInt: acepta decimales/notación del input number y no trunca "1e2" a 1
+    const num = (v: string, fallback: number, min: number) => {
+      const n = Number(v)
+      return v.trim() !== '' && Number.isFinite(n) ? Math.max(min, Math.trunc(n)) : fallback
+    }
+    const songs = num(maxSongs, 5, 1)
+    const pause = num(interlude, 0, 0)
+    const cap = num(maxQueue, 100, 1)
     const { error: err } = await supabase.rpc('karaoke_update_settings', {
-      p_max_songs_per_singer: maxSongs,
-      p_interlude_seconds: interlude,
+      p_max_songs_per_singer: songs,
+      p_interlude_seconds: pause,
       p_queue_mode: queueMode,
-      p_max_queue: maxQueue,
+      p_max_queue: cap,
       p_voting_enabled: voting,
     })
     if (err) setError('No se pudieron guardar los ajustes.')
     else {
+      // Refleja en los campos lo que realmente quedó guardado
+      setMaxSongs(String(songs))
+      setInterlude(String(pause))
+      setMaxQueue(String(cap))
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     }
@@ -320,10 +332,11 @@ export default function PubOwnerPage() {
             Canciones máx. por persona
             <input
               type="number"
+              inputMode="numeric"
               min={1}
               max={20}
               value={maxSongs}
-              onChange={(e) => setMaxSongs(Number(e.target.value))}
+              onChange={(e) => setMaxSongs(e.target.value)}
               className="mt-1 w-full rounded-xl bg-zinc-800 px-4 py-2 outline-none focus:ring-2 focus:ring-amber-400"
             />
           </label>
@@ -331,10 +344,11 @@ export default function PubOwnerPage() {
             Tope de la cola
             <input
               type="number"
+              inputMode="numeric"
               min={1}
               max={500}
               value={maxQueue}
-              onChange={(e) => setMaxQueue(Number(e.target.value))}
+              onChange={(e) => setMaxQueue(e.target.value)}
               className="mt-1 w-full rounded-xl bg-zinc-800 px-4 py-2 outline-none focus:ring-2 focus:ring-amber-400"
             />
           </label>
@@ -342,11 +356,12 @@ export default function PubOwnerPage() {
             Segundos entre turnos
             <input
               type="number"
+              inputMode="numeric"
               min={0}
               max={600}
               step={5}
               value={interlude}
-              onChange={(e) => setInterlude(Number(e.target.value))}
+              onChange={(e) => setInterlude(e.target.value)}
               className="mt-1 w-full rounded-xl bg-zinc-800 px-4 py-2 outline-none focus:ring-2 focus:ring-amber-400"
             />
           </label>
